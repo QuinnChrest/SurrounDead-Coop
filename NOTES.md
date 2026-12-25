@@ -512,3 +512,11 @@ User asked for both milestones together. Seen by the user: winter in one copy on
 - localplayer.lua: while someone drives, their Pawn is the vehicle. pawn() then still returns their last character.
 - doors.lua: also barrier, bunker, laboratory, police garage and built doors. Not subway (it travels), zombie doors and built garage doors.
 - leave.lua: the joiner's pause menu gets LEAVE CO-OP instead of MainMenu. The host logs player bodies that belong to nobody.
+
+### Shared world test 12 (2026-12-25, 14:00 to 14:02)
+- User: "when I hit leave coop the model for joiner disappears and then a floating model appears". LEAVE CO-OP itself worked, no crash.
+- Cause PROVEN in the host log: the connection was gone at once (clients=0), but the controller stayed for 25 seconds, and coop.lua gave it a
+  replacement character. Fix: only a controller with a live connection gets one, and a body whose player left while it was made is removed.
+- The new menu ran: logo middle 961, ends at 307 of 1081. SHOW and HIDE were clicked. EXISTING SAVE opened the game's Load screen by itself.
+- Menu music is /Game/Audio/Music/Menu/MainMenuMusic, a source, and it was stopped. sounds.lua also stopped three menu weather sounds, now only music.
+- Vehicles were sent up to 150 m, now 400 m. Animals: 8 on the host, 8 from the host on the joiner. No zombies were near, so zombie voices are untested.

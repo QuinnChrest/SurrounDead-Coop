@@ -128,6 +128,19 @@ local function checkHostKept(stage)
     return false
 end
 
+-- After a player leaves, the game keeps their controller for about 25 seconds. Only one with a live connection is really here.
+local function isConnected(controller)
+    local world = LocalPlayer.world()
+    if not world:IsValid() or not world.NetDriver:IsValid() then return false end
+    local connections = world.NetDriver.ClientConnections
+    for i = 1, #connections do
+        local connection = connections[i]
+        if connection:IsValid() and connection.PlayerController:IsValid()
+            and connection.PlayerController:GetAddress() == controller:GetAddress() then return true end
+    end
+    return false
+end
+
 local function watchSpawn()
     if not watch then return end
     watch.ticks = watch.ticks + 1
@@ -140,6 +153,12 @@ local function watchSpawn()
         out("*** JOINER HAS A CHARACTER and the host kept theirs ***")
     else
         out("*** JOINER CHARACTER TEST FAILED: the joiner did not keep the character ***")
+        -- They left while it was being made. Without this the body would stay behind with nobody in it.
+        if watch.body:IsValid() and not watch.body:IsActorBeingDestroyed() and not watch.body.Controller:IsValid()
+            and not (watch.joiner:IsValid() and isConnected(watch.joiner)) then
+            watch.body:K2_DestroyActor()
+            out("removed the body of a player who left")
+        end
     end
     watch = nil
 end
@@ -149,7 +168,7 @@ local function joinersWaiting()
     local waiting = {}
     for _, controller in ipairs(FindAllOf("PlayerController") or {}) do
         if controller:IsValid() and not controller:IsLocalPlayerController() and not controller.Pawn:IsValid()
-            and Gate.allowed(controller) then
+            and isConnected(controller) and Gate.allowed(controller) then
             waiting[#waiting + 1] = controller
         end
     end
@@ -201,7 +220,7 @@ function Coop.spawnJoiner()
         out("*** JOINER CHARACTER TEST FAILED: the game did not create it ***")
         return
     end
-    watch.joinerPawnName = pawn:GetFullName()
+    watch.joinerPawnName, watch.body = pawn:GetFullName(), pawn
     -- Otherwise the host also sends the body position back to the joiner, slightly out of date (jitter fix).
     guarded("jitter fix", function()
         local capsule = pawn.CapsuleComponent

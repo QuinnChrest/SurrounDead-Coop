@@ -26,6 +26,9 @@ local near, cues, cuesSent, cuesPlayed = {}, {}, 0, 0
 
 local function fly(a, b) return math.sqrt((a.X - b.X) ^ 2 + (a.Y - b.Y) ^ 2 + (a.Z - b.Z) ^ 2) end
 
+-- The sky's own weather and grass sounds run in each copy by themselves.
+local SKY = "^/Game/UltraDynamicSky/"
+
 local function pathOf(object)
     if not object or not object:IsValid() then return nil end
     return object:GetFullName():match("^%S+ (/Game/.+)$")
@@ -68,7 +71,7 @@ end
 local function heard(sound, at, volume, pitch, attenuation)
     if applying or not otherAt then return end
     local path = pathOf(sound)
-    if not path then return end
+    if not path or path:find(SKY) then return end
     local now = os.clock()
     recent[path] = recent[path] or {}
     table.insert(recent[path], {time = now, at = at})
@@ -218,7 +221,7 @@ local function findNear()
 end
 
 -- ---- Menu music ----
--- Everything that plays at the main menu is remembered. Whatever of it still plays once the joiner is in the world is stopped.
+-- Music that plays at the main menu is remembered. Whatever of it still plays once the joiner is in the world is stopped.
 local menuSounds, menuCount, joinedFor = {}, 0, 0
 
 local function playing()
@@ -234,7 +237,7 @@ end
 
 local function rememberMenu()
     for _, item in ipairs(playing()) do
-        if not menuSounds[item.path] then
+        if item.path:find("/Music/", 1, true) and not menuSounds[item.path] then
             menuSounds[item.path], menuCount = true, menuCount + 1
             out("plays at the main menu: " .. item.path)
         end
