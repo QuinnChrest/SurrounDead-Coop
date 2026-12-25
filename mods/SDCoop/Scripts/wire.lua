@@ -9,6 +9,10 @@ local CHARACTER = "BP_PlayerCharacter_C"
 local handlers = {}
 local hooked = false
 
+-- The only messages the host accepts. All others are sent by the host and would act on the host's own player or world.
+-- A new message that the joiner sends must be added here. SDHELLO, SDLOOK, SDOK (look.lua) and SDPASS (gate.lua) have their own hooks.
+local FROM_JOINER = {SDHIT = true, SDDOOR = true, SDSUBWAY = true, SDSNDA = true, SDSND = true, SDSNDX = true}
+
 -- Each file gets its own log name and its own error reporting, which writes each new problem once.
 function Wire.logger(tag)
     local lastError = {}
@@ -108,6 +112,7 @@ function Wire.tick()
                 if not word or not handlers[word] then return end
                 -- On the host the hook's context is the controller of the player who sent this.
                 if not forJoiner and not Gate.allowed(context:get()) then return ignore(word, "from a player who has not given the password") end
+                if not forJoiner and not FROM_JOINER[word] then return ignore(word, "from a joiner, only the host sends it") end
                 handlers[word](rest)
             end)
         end)
