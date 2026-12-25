@@ -101,10 +101,10 @@ Co-op uses its own copy of your saves, made the first time you start it. Your no
 
 UE4SS and game files are not in this repository. Download `UE4SS_v4.0.0.zip` from the [official UE4SS releases](https://github.com/UE4SS-RE/RE-UE4SS/releases). The scripts check its fingerprint before using it.
 
-Build the zip for players (it ends up in `dist`):
+Build the zip for players. The script prints where it is; attach it to a GitHub release, it is not kept in this repository:
 
 ```powershell
-.\scripts\Build-Package.ps1 -Version test2 -Ue4ssZip C:\path\to\UE4SS_v4.0.0.zip
+.\scripts\Build-Package.ps1 -Version 0.1.0 -Ue4ssZip C:\path\to\UE4SS_v4.0.0.zip
 ```
 
 The test scripts expect two separate copies of the game, `C:\Modding\SurrounDead\game` (host) and `C:\Modding\SurrounDead\game-client` (joiner), and refuse to install into the Steam folder. Run them with the game closed.

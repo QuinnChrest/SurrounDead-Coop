@@ -315,7 +315,7 @@ Only loaded classes are listed, so missing from the dump does not mean missing f
 - The role is now chosen in the menu, so any copy can host or join. Hosting and joining refuse to run on the real `Saved` folder.
 - Password: the host sends a random number and the joiner answers with a checksum. No character is created until it is right. A joiner with a
   wrong password is told to leave by their own copy, so the host does not force them out. It is a simple lock, not strong security.
-- `Build-Package.ps1` makes the drag-and-drop zip in `dist`. "Play Co-op.cmd" is still needed, because `-nosteam` and the separate save folder
+- `Build-Package.ps1` makes the drag-and-drop zip in a temporary folder, for a GitHub release. "Play Co-op.cmd" is still needed, because `-nosteam` and the separate save folder
   are start options. Not tested in a Steam folder or on another PC.
 
 ### First run of the co-op menu (2026-12-25, 12:46 to 12:49)
