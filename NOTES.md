@@ -531,7 +531,7 @@ User asked for both milestones together. Seen by the user: winter in one copy on
   (logged as "items that exist in the world"). If a count is wrong, the simple list of items.lua is used.
 
 ### Security audit of the messages (2026-12-25, fixes built, NOT tested in the game)
-- The audit was read-only. Both problems were confirmed in the code, not by an attack in the game. Release 0.1.0 has both problems.
+- The audit was read-only. Both problems were confirmed in the code, not by an attack in the game. Release 0.1.0 had both problems and was replaced by 0.1.1.
 - Problem 1: the password only decided who gets a character. The ServerExecRPC hooks in wire.lua and look.lua did not look at the sender, so a
   connected player without the password could open doors, report hits, and write look files under a player id of their choice.
   Fix: both hooks take the sender from context:get(), and the host drops the message unless Gate.allowed(sender). SDPASS has its own hook in

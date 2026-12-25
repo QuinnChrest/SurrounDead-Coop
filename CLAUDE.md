@@ -33,7 +33,7 @@
     items), hud.lua (old HUD), leave.lua (LEAVE CO-OP), more doors, creatures.lua (joiner hits on people and animals).
   - Built 2026-12-25, not run yet: subway and built garage doors, keep.lua (exact items of a returning joiner).
   - Built 2026-12-25 after a security audit, not run yet: the host ignores messages without the password, and messages only the host may send.
-  - GitHub folder: `C:\Users\<user>\Repos\SurrounDead-Coop`, a clean copy. Private GitHub repository; the zip goes in a release, first one 0.1.0. Never push or publish without being asked.
+  - GitHub folder: `C:\Users\<user>\Repos\SurrounDead-Coop`, a clean copy. Private GitHub repository; the zip goes in a release, current one 0.1.1 (0.1.0 was removed, it lacked the security fixes). Never push or publish without being asked.
   - Open: loot (relies on the game's own calls), driving and trading by the joiner, whether the host save picks up the joiner's body.
 
 Log: `C:\Modding\SurrounDead\game\SurrounDead\Binaries\Win64\ue4ss\UE4SS.log`
