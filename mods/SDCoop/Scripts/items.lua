@@ -1,8 +1,9 @@
 -- Keeps the joiner's items on the host, next to their character, and gives them back when they return.
--- Kept: which items and how many. Not kept: wear, attachments, loaded ammo and which slot they were in.
+-- keep.lua saves them exactly as they are. The list made here holds only which items and how many, and fills in whatever is missing.
 local Wire = require("wire")
 local Look = require("look")
 local Net = require("net")
+local Keep = require("keep")
 local out, guarded = Wire.logger("SDItems")
 
 local Items = {}
@@ -12,8 +13,10 @@ local INFO = "ItemInfo_25_937A083B4BD3D9B590E0A69C76A4F6F7"
 local COUNT = "Count_8_DD79AF2A46126A338C8DCCB4616D91CD"
 local UID = "UniqueServerID_37_C49AE0DA449ACAE3BE4633A263303B68"
 local JIG = "/Game/JigSInventory/Jigsaw/Components/BP_JigComponent.BP_JigComponent_C:"
-local WAIT, SAVE_EVERY = 8, 10
+local WAIT, SAVE_EVERY, KEEP_EVERY = 8, 10, 30   -- wear changes without the list changing, so the exact state is also saved by time
+local SLOT = "SlotIndex_6_8ED1F34A4AF1D565616883B80192E3DD"
 local ticks, restored, lastText, lootHooked = 0, false, nil, false
+local lastPlaces, sinceKept = nil, 0
 
 local function fileName(id)
     return Net.savedDir() .. "SDCoopItems_" .. id .. ".txt"
@@ -52,19 +55,19 @@ local function readItems(pawn)
 end
 Items.read = readItems
 
--- The game's function also hands back results. How many it expects is found by asking, before anything is run.
-local function callWithResults(object, name, ...)
-    local arguments = table.pack(...)
-    local err = nil
-    for extra = 0, 14 do
-        local list = {table.unpack(arguments, 1, arguments.n)}
-        for i = 1, extra do list[arguments.n + i] = {} end
-        local ok, message = pcall(function() object[name](object, table.unpack(list, 1, arguments.n + extra)) end)
-        if ok then return end
-        err = tostring(message)
-        if not err:lower():find("param", 1, true) then break end
+-- A new character starts with a few items. Those that are in the kept inventory too would come double, so they go first.
+local function removeStartingItems(pawn, id)
+    local file = io.open(fileName(id), "r")
+    if not file then return end
+    local kept, component = {}, pawn.BP_JigMultiplayer
+    for line in file:lines() do
+        local path = line:match("^%d+ (/.+)$")
+        if path then kept[path] = true end
     end
-    error(name .. ": " .. err)
+    file:close()
+    for _, item in ipairs(Items.list(pawn)) do
+        if kept[item.path] then component:SERVER_RequestRemoveItem(component, item.uid, item.count, true) end
+    end
 end
 
 local function restore(pawn, id)
@@ -87,7 +90,7 @@ local function restore(pawn, id)
             end
             local ok = item:IsValid() and guarded("give item", function()
                 -- "true" drops the item at their feet if there is no room.
-                callWithResults(pawn.BP_JigMultiplayer, "AddNewItemSomewhere", item, missing, CreateInvalidObject(), 0, true, FName("None"))
+                Wire.callWithResults(pawn.BP_JigMultiplayer, "AddNewItemSomewhere", item, missing, CreateInvalidObject(), 0, true, FName("None"))
             end)
             if ok then given = given + 1 else failed = failed + 1 end
         end
@@ -95,6 +98,33 @@ local function restore(pawn, id)
     file:close()
     if failed > 0 then error(failed .. " kinds of items could not be given back, so the saved list is left alone") end
     out("*** GAVE BACK " .. given .. " KINDS OF ITEMS ***")
+end
+
+-- Which item is in which place, to notice when something was only moved.
+local function places(pawn)
+    local parts = {}
+    local containers = pawn.BP_JigMultiplayer.MainJigContainers
+    for c = 1, #containers do
+        local items = containers[c][ITEMS]
+        for i = 1, #items do
+            local uid = items[i][UID]
+            parts[#parts + 1] = c .. ":" .. items[i][SLOT] .. ":" .. uid.A .. uid.D .. ":" .. items[i][INFO][COUNT]
+        end
+    end
+    return table.concat(parts, " ")
+end
+
+local function keepExact(pawn, id)
+    sinceKept = sinceKept + SAVE_EVERY
+    local now = places(pawn)
+    if now == lastPlaces and sinceKept < KEEP_EVERY then return end
+    if Keep.save(pawn, id) then
+        if now ~= lastPlaces then out("saved the joiner's items exactly as they are") end
+        lastPlaces, sinceKept = now, 0
+    else
+        -- An old exact save would not match the simple list any more.
+        Keep.forget(id)
+    end
 end
 
 local function save(pawn, id)
@@ -113,7 +143,10 @@ end
 -- Right after items were dropped, so a replacement character does not get them back as well.
 function Items.saveNow(pawn)
     local id = Look.playerId()
-    if id and restored then guarded("save items", function() save(pawn, id) end) end
+    if id and restored then
+        guarded("save items", function() save(pawn, id) end)
+        guarded("save exact items", function() keepExact(pawn, id) end)
+    end
 end
 
 -- Loot goes through the game's own network calls. These lines show in each copy's log whether they arrive.
@@ -132,6 +165,7 @@ function Items.tick()
     local role = Wire.role()
     if not role then
         ticks, restored, lastText, blocked = 0, false, nil, false
+        lastPlaces, sinceKept = nil, 0
         return
     end
     guarded("watch loot", watchLoot)
@@ -142,9 +176,17 @@ function Items.tick()
     if not id or ticks < WAIT then return end
     if not restored then
         restored = true
+        guarded("put back items", function()
+            if Keep.has(id) then
+                removeStartingItems(pawn, id)
+                Keep.load(pawn, id)
+            end
+        end)
+        -- Adds what is still missing, which is everything if the exact way did not work.
         blocked = not guarded("give back items", function() restore(pawn, id) end)
     elseif not blocked and not pawn["PlayerDead?"] and ticks % SAVE_EVERY == 0 then
         guarded("save items", function() save(pawn, id) end)
+        guarded("save exact items", function() keepExact(pawn, id) end)
     end
 end
 

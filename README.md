@@ -67,11 +67,11 @@ Co-op uses its own copy of your saves, made the first time you start it. Your no
 
 **Tested on one PC:** hosting, joining, seeing each other move, shared looks and character creation, the same zombies with the same bodies, zombie damage to the joiner, the joiner coming back after dying.
 
-**Built, not confirmed yet:** the new menu, sounds from the host's world, stopping the menu music for the joiner, people, animals, vehicles, loose items, doors, camps, loot, keeping the joiner's items, the password, hosting a new game, and playing between two PCs.
+**Built, not confirmed yet:** the new menu, sounds from the host's world, stopping the menu music for the joiner, people, animals, vehicles, loose items, doors, camps, loot, keeping the joiner's items with their wear, attachments, ammo and slots, the password, hosting a new game, and playing between two PCs.
 
 **Known limits:**
 - Two players only.
-- When the joiner's items are given back, wear, attachments, loaded ammo and slots are not kept.
+- The joiner's items are saved every 10 seconds when something moved, and their wear every 30, so the last moments before leaving may be missing.
 - Whether the joiner can drive vehicles or use traders is not known.
 - People in camps may wear different clothes in each game.
 
@@ -112,6 +112,6 @@ The test scripts expect two separate copies of the game, `C:\Modding\SurrounDead
 - `Backup-Saves.ps1`: makes a dated, verified backup of your normal saves in `C:\Modding\SurrounDead\save-backups`. To restore one, copy its `Saved\SaveGames` over `%LOCALAPPDATA%\SurrounDead\Saved\SaveGames`.
 - `Install-Mod.ps1` and `Uninstall-Mod.ps1`: act on `game`. Add `-GameDir` for the other copy.
 - `Start-NoSteam.cmd` starts the host copy, `Start-Client.cmd` the joiner copy with its own saves in `Saved_SDCoopClient`.
-- To make a joiner new again, delete their `SDCoopChar_<id>.txt` in `Saved_SDCoopHost`.
+- To make a joiner new again, delete their `SDCoopChar_<id>.txt` in `Saved_SDCoopHost`. Their items are in `SDCoopItems_<id>.txt` and `SDCoopKept_<id>.txt` there, and in `SaveGames\SDCoop_<id>_*.sav`.
 
 This is an unofficial fan project, not connected to the makers of SurrounDead.

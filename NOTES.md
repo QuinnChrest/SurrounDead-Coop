@@ -520,3 +520,12 @@ User asked for both milestones together. Seen by the user: winter in one copy on
 - The new menu ran: logo middle 961, ends at 307 of 1081. SHOW and HIDE were clicked. EXISTING SAVE opened the game's Load screen by itself.
 - Menu music is /Game/Audio/Music/Menu/MainMenuMusic, a source, and it was stopped. sounds.lua also stopped three menu weather sounds, now only music.
 - Vehicles were sent up to 150 m, now 400 m. Animals: 8 on the host, 8 from the host on the joiner. No zombies were near, so zombie voices are untested.
+
+### Remaining doors and exact items (built 2026-12-25, not run yet)
+- BP_ZombieDoor_C has only an Audio component: no mesh, state or functions. There is nothing to share.
+- BP_SubwayTravelDoor_C has no open value. Event_Door(Open?) is hooked and repeated in the other copy. Event_Teleport is only logged.
+- Buildable_GarageDoor_C and 2: Opened?, DoorOpening? (used as "still moving") and OnInteractBuildable(Actor).
+- SaveJigComponent and LoadJigComponent use GetCustomSave, the host's own Save_Player. NEVER use them, or SERVER_RequestDataFromSave, for the joiner.
+- keep.lua uses "Save One Jig ContainerByIndex" and ReplaceLoadJigComponentByIndex (SaveName, UserIndex, index): one named file per main container.
+  Not known: whether loading keeps the order of MainContainersIDs (checked and corrected), and whether worn items appear in the world afterwards
+  (logged as "items that exist in the world"). If a count is wrong, the simple list of items.lua is used.

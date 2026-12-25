@@ -26,6 +26,9 @@ local KINDS = {
     Buildable_WoodenDoor2_C = {state = "IsClosed", opened = false, how = TOGGLE, call = "Event_OpenDoor"},
     Buildable_BarricadedMetalDoor_C = {state = "IsClosed", opened = false, how = TOGGLE, call = "Event_OpenDoor"},
     Buildable_BunkerDoor_C = {state = "IsClosed", opened = false, how = TOGGLE, call = "Event_OpenDoor"},
+    -- The game may move these in both copies by itself. "busy" is true while one moves, then it is left alone.
+    Buildable_GarageDoor_C = {state = "Opened?", opened = true, how = TOGGLE, call = "OnInteractBuildable", who = true, busy = "DoorOpening?", wait = 8},
+    Buildable_GarageDoor2_C = {state = "Opened?", opened = true, how = TOGGLE, call = "OnInteractBuildable", who = true, busy = "DoorOpening?", wait = 8},
     Buildable_WoodenGate_C = {state = "IsClosed", opened = false, how = TOGGLE, call = "Event_OpenDoor"},
 }
 local REPEAT = 30 -- open doors are repeated, for places the joiner had not loaded yet
@@ -64,10 +67,63 @@ Wire.on("SDDOOR", function(text)
                     if isOpen(door, kind) ~= open then
                         local call = kind.call or (open and "Event_OpenDoor" or "Event_CloseDoor")
                         if kind.lock and open and not door[kind.lock] then door[kind.lock] = true end
-                        if kind.how == TOGGLE and not kind.who then door[call](door) else door[call](door, LocalPlayer.pawn()) end
-                        checks[#checks + 1] = {door = door, kind = kind, class = class, open = open, wait = 3}
+                        if kind.busy and door[kind.busy] == true then
+                            out(class .. " is already moving here")
+                        elseif kind.how == TOGGLE and not kind.who then door[call](door) else door[call](door, LocalPlayer.pawn()) end
+                        checks[#checks + 1] = {door = door, kind = kind, class = class, open = open, wait = kind.wait or 3}
                     end
                 end
+            end
+        end
+    end)
+end)
+
+-- ---- Subway doors ----
+-- These have no "open" value to look at. So each copy tells the other when the game opens or closes one.
+local SUBWAY = "BP_SubwayTravelDoor_C"
+local SUBWAY_PATH = "/Game/Blueprints/Other/Doors/BP_SubwayTravelDoor.BP_SubwayTravelDoor_C:"
+local subwayHooked, following, lastSubway = false, false, {}
+
+local function placeKey(at) return string.format("%.0f %.0f %.0f", at.X, at.Y, at.Z) end
+
+local function watchSubway()
+    if subwayHooked or not StaticFindObject(SUBWAY_PATH .. "Event_Door"):IsValid() then return end
+    subwayHooked = true
+    RegisterHook(SUBWAY_PATH .. "Event_Door", function(context, opening)
+        if following or not Wire.role() then return end
+        guarded("subway door", function()
+            local place, open = placeKey(context:get():K2_GetActorLocation()), opening:get() == true
+            lastSubway[place] = {open = open, time = os.clock()}
+            Wire.send("SDSUBWAY " .. place .. " " .. (open and 1 or 0))
+            out("a subway door " .. (open and "opened" or "closed") .. " here, told the other copy")
+        end)
+    end)
+    -- Only logged: shows in a test whether the right player travels.
+    RegisterHook(SUBWAY_PATH .. "Event_Teleport", function(_, traveller)
+        guarded("subway travel", function()
+            local actor, mine = traveller:get(), LocalPlayer.pawn()
+            if not actor:IsValid() then return end
+            out("subway travel of " .. (mine:IsValid() and actor:GetAddress() == mine:GetAddress() and "this player" or "the other player"))
+        end)
+    end)
+end
+
+Wire.on("SDSUBWAY", function(text)
+    guarded("move subway door", function()
+        local place, open = text:match("^(%-?%d+ %-?%d+ %-?%d+) ([01])$")
+        if not place then return end
+        open = open == "1"
+        -- This copy may have moved it by itself a moment ago.
+        local last = lastSubway[place]
+        if last and last.open == open and os.clock() - last.time < 2 then return end
+        for _, door in ipairs(FindAllOf(SUBWAY) or {}) do
+            if door:IsValid() and placeKey(door:K2_GetActorLocation()) == place then
+                lastSubway[place] = {open = open, time = os.clock()}
+                following = true
+                local ok, err = pcall(function() door:Event_Door(open) end)
+                following = false
+                if not ok then error(err) end
+                out("a subway door followed the other copy")
             end
         end
     end)
@@ -80,6 +136,7 @@ function Doors.tick()
         return
     end
     ticks = ticks + 1
+    guarded("watch subway doors", watchSubway)
     guarded("doors", function()
         eachDoor(function(door, kind, class)
             local name, open = door:GetFullName(), isOpen(door, kind)

@@ -31,6 +31,7 @@
   - Built, not confirmed: fog, joiner hits, some doors, host clothes, joiner items kept on the host, item drop, injuries cured, shared camps, icons, messages and Geiger counter on the right screen.
   - Built 2026-12-25 after test 11, not run yet: centered HOST and JOIN menu with SHOW for the password, sounds.lua, share.lua (people, animals, vehicles,
     items), hud.lua (old HUD), leave.lua (LEAVE CO-OP), more doors, creatures.lua (joiner hits on people and animals).
+  - Built 2026-12-25, not run yet: subway and built garage doors, keep.lua (exact items of a returning joiner).
   - GitHub folder: `C:\Users\<user>\Repos\SurrounDead-Coop`, a clean copy. Never push or publish without being asked.
   - Open: loot (relies on the game's own calls), driving and trading by the joiner, whether the host save picks up the joiner's body.
 

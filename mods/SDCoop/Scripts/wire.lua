@@ -59,6 +59,21 @@ function Wire.otherPawn()
     return nil
 end
 
+-- The game's function also hands back results. How many it expects is found by asking, before anything is run.
+function Wire.callWithResults(object, name, ...)
+    local arguments = table.pack(...)
+    local err = nil
+    for extra = 0, 14 do
+        local list = {table.unpack(arguments, 1, arguments.n)}
+        for i = 1, extra do list[arguments.n + i] = {} end
+        local ok, message = pcall(function() object[name](object, table.unpack(list, 1, arguments.n + extra)) end)
+        if ok then return end
+        err = tostring(message)
+        if not err:lower():find("param", 1, true) then break end
+    end
+    error(name .. ": " .. err)
+end
+
 function Wire.on(word, handler)
     handlers[word] = handler
 end
