@@ -7,6 +7,7 @@ local UEHelpers = require("UEHelpers")
 local LocalPlayer = require("localplayer")
 local Net = require("net")
 local Coop = require("coop")
+local Gate = require("gate")
 
 local Look = {}
 
@@ -542,12 +543,15 @@ local function receive(text)
 end
 
 -- Host messages arrive one way and joiner messages the other. The game also reports our own outgoing ones, so skip those.
+-- The host only listens to a joiner who gave the password. An early SDHELLO is repeated by the joiner, so nothing is lost.
 local function listen()
     hooked = true
     for path, forJoiner in pairs({[TO_JOINER] = true, [TO_HOST] = false}) do
-        RegisterHook(path, function(_, message)
+        RegisterHook(path, function(context, message)
             guarded("receive", function()
-                if Net.isClientCopy() == forJoiner then receive(message:get():ToString()) end
+                if Net.isClientCopy() ~= forJoiner then return end
+                if not forJoiner and not Gate.allowed(context:get()) then return end
+                receive(message:get():ToString())
             end)
         end)
     end

@@ -2,6 +2,7 @@
 local UEHelpers = require("UEHelpers")
 local LocalPlayer = require("localplayer")
 local Net = require("net")
+local Gate = require("gate")
 
 local Wire = {}
 local CHARACTER = "BP_PlayerCharacter_C"
@@ -21,7 +22,7 @@ function Wire.logger(tag)
     end
     return out, guarded
 end
-local _, guarded = Wire.logger("SDWire")
+local out, guarded = Wire.logger("SDWire")
 
 function Wire.isCharacter(pawn)
     return pawn and pawn:IsValid() and pawn:GetClass():GetFName():ToString() == CHARACTER
@@ -87,16 +88,27 @@ function Wire.send(text)
     end
 end
 
+-- Written once for each known message, so nobody can fill the log.
+local ignored = {}
+local function ignore(word, reason)
+    if ignored[word .. reason] then return end
+    ignored[word .. reason] = true
+    out("ignored " .. word .. " " .. reason)
+end
+
 function Wire.tick()
     if hooked then return end
     hooked = true
     for path, forJoiner in pairs({["/Script/Engine.PlayerController:ClientMessage"] = true,
         ["/Script/Engine.PlayerController:ServerExecRPC"] = false}) do
-        RegisterHook(path, function(_, message)
+        RegisterHook(path, function(context, message)
             guarded("receive", function()
                 if Net.isClientCopy() ~= forJoiner then return end
                 local word, rest = message:get():ToString():match("^(SD%u+) ?(.*)$")
-                if word and handlers[word] then handlers[word](rest) end
+                if not word or not handlers[word] then return end
+                -- On the host the hook's context is the controller of the player who sent this.
+                if not forJoiner and not Gate.allowed(context:get()) then return ignore(word, "from a player who has not given the password") end
+                handlers[word](rest)
             end)
         end)
     end

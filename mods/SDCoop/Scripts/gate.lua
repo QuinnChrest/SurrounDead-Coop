@@ -1,6 +1,8 @@
--- Optional password for a hosted game. Until a joiner has answered correctly they get no character.
+-- Optional password for a hosted game. Until a joiner has answered correctly they get no character, and wire.lua and look.lua
+-- ignore their messages.
 -- The password itself is never sent, logged or saved. The host sends a random number, and the joiner answers with a
--- checksum of that number and the password. This keeps strangers out, but it is not strong security.
+-- checksum of that number and the password. This is a simple lock, not strong security: a stranger can still connect to the game's own
+-- network code, which this mod does not control, and nothing here limits how often they may guess.
 local UEHelpers = require("UEHelpers")
 local LocalPlayer = require("localplayer")
 local Net = require("net")
@@ -44,7 +46,7 @@ local function guestOf(controller)
     return guests[name]
 end
 
--- On the host: may this joiner have a character?
+-- On the host: may this joiner have a character and send messages?
 function Gate.allowed(controller)
     return Gate.hostPassword == "" or guestOf(controller).ok
 end
