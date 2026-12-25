@@ -510,7 +510,7 @@ User asked for both milestones together. Seen by the user: winter in one copy on
   own people, animals, vehicles and loose items, only if made while playing (name number above 2140000000, seen on spawned characters).
 - creatures.lua: dead and health have different names for zombies, people (BP_AIComponent) and animals.
 - localplayer.lua: while someone drives, their Pawn is the vehicle. pawn() then still returns their last character.
-- doors.lua: also barrier, bunker, laboratory, police garage and built doors. Not subway (it travels), zombie doors and built garage doors.
+- doors.lua: also barrier, bunker, laboratory, police garage and built doors. Subway and built garage doors came later, see "Remaining doors and exact items".
 - leave.lua: the joiner's pause menu gets LEAVE CO-OP instead of MainMenu. The host logs player bodies that belong to nobody.
 
 ### Shared world test 12 (2026-12-25, 14:00 to 14:02)
