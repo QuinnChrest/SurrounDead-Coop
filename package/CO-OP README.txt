@@ -19,9 +19,11 @@ To leave, open the pause menu and click LEAVE CO-OP. Only the host can save.
 
 THE HOST'S ADDRESS
 Same home: the host's IPv4 address, shown in Windows network settings.
-Different homes: the host must forward UDP port 7777 on their router and share their public address,
-or both players use a private network app (a VPN) and share the address it shows.
-Only give your address to people you trust. The password is a simple lock, not strong security.
+Different homes: both players use a private network app (a VPN), and the host shares the address it shows.
+Forwarding UDP port 7777 on the host's router also works in principle, but is not recommended for now:
+it lets anyone on the internet reach your game, and the latest password fixes are not tested yet.
+Only give your address to people you trust. The password is a simple lock, not strong security:
+someone without it gets no character, but can still connect to the game itself.
 
 YOUR SAVES
 Co-op uses its own copy of your saves, made the first time you start it.

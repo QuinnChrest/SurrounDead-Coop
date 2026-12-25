@@ -43,9 +43,12 @@ HOST A GAME and JOIN A GAME are in the middle of the main menu, under the logo.
 | --- | --- |
 | Two copies on the same PC | `127.0.0.1` |
 | Same home network | The host's IPv4 address, shown in Windows network settings |
-| Different homes | The address from a private network app (a VPN) that you both use, or the host's public address with UDP port 7777 forwarded on their router |
+| Different homes | Recommended: the address from a private network app (a VPN) that you both use |
+| Different homes, no VPN | Not recommended for now: the host's public address, with UDP port 7777 forwarded on their router |
 
-To use another port, type `address:port`. Only give your address to people you trust. The password is a simple lock, not strong security.
+To use another port, type `address:port`. Only give your address to people you trust.
+
+**About the password:** it is a simple lock, not strong security. It stops someone without it from getting a character, and the mod ignores their messages, but they can still connect to the game itself. The latest password fixes have not been tested in the game yet. Until they are, play on your home network or over a VPN instead of forwarding a port, because a forwarded port lets anyone on the internet reach your game.
 
 ### While playing
 

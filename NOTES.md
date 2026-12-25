@@ -529,3 +529,20 @@ User asked for both milestones together. Seen by the user: winter in one copy on
 - keep.lua uses "Save One Jig ContainerByIndex" and ReplaceLoadJigComponentByIndex (SaveName, UserIndex, index): one named file per main container.
   Not known: whether loading keeps the order of MainContainersIDs (checked and corrected), and whether worn items appear in the world afterwards
   (logged as "items that exist in the world"). If a count is wrong, the simple list of items.lua is used.
+
+### Security audit of the messages (2026-12-25, fixes built, NOT tested in the game)
+- The audit was read-only. Both problems were confirmed in the code, not by an attack in the game. Release 0.1.0 has both problems.
+- Problem 1: the password only decided who gets a character. The ServerExecRPC hooks in wire.lua and look.lua did not look at the sender, so a
+  connected player without the password could open doors, report hits, and write look files under a player id of their choice.
+  Fix: both hooks take the sender from context:get(), and the host drops the message unless Gate.allowed(sender). SDPASS has its own hook in
+  gate.lua, so it still arrives before the password is accepted. gate.lua needs only UEHelpers, localplayer and net: no circular require.
+- Problem 2: one handler table served both directions, so a joiner could send the host messages like SDBACK (moves the host's character).
+  Fix: FROM_JOINER in wire.lua lists what the host accepts. Direction of each message, read from its call sites and their role checks:
+  - Joiner to host and back: SDDOOR, SDSUBWAY, SDSNDA, SDSND, SDSNDX. Joiner to host only: SDHIT.
+  - Host to joiner only: SDBACK, SDBODY, SDCAMP, SDCUE, SDCUEX, SDCURED, SDEFFECT, SDGEIGER, SDHEALTH, SDITEMS, SDNOTE, SDSKIN, SDSKY, SDSTAM,
+    SDSUN, SDSWING, SDTABLE, SDTIME, SDWEATHER.
+  - look.lua checks its own directions: SDHELLO, SDLOOK J and SDOK to the host; SDNEW, SDLOOK and SDOK to the joiner.
+- The host's log says "[SDWire] ignored <message> ..." once for each message it drops. look.lua drops silently.
+- Still open, not changed: a stranger can connect at the engine level; guesses are not limited; the joiner states their own player id, so
+  someone with the password could use another player's id if they know it; sound messages from an accepted joiner may name any /Game/ asset
+  or other path, which the host then tries to load as a sound.
